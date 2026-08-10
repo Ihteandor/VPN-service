@@ -8,7 +8,7 @@ RUN mvn dependency:go-offline
 
 # Сборка jar
 COPY src ./src
-RUN mvn clean package -DskipTests
+RUN mvn clean package -Dmaven.test.skip=true
 
 # Запуск
 FROM eclipse-temurin:17-jre-alpine
