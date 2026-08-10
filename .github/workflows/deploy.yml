@@ -53,6 +53,10 @@ jobs:
           script: |
             echo "Деплой начался..."
             cd ~/VPN-service
+
+            cat > .env << EOF
+            # EXAMPLE: TELEGRAM_BOT_TOKEN=${{ secrets.TELEGRAM_BOT_TOKEN }}
+            EOF 
             
             git pull origin main
             docker compose up -d --build backend
