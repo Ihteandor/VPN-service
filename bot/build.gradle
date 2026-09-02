@@ -1,0 +1,94 @@
+plugins {
+    id 'java'
+    id 'application'
+    id("xyz.jpenilla.run-paper") version "2.3.1"
+    id 'com.gradleup.shadow' version '8.3.1'
+}
+
+def versionFile = file('version.txt')
+def defaultVersion = '0.0'
+
+def currentVersion = versionFile.exists() ? versionFile.text.trim() : defaultVersion
+if (!versionFile.exists()) {
+    versionFile.text = currentVersion
+}
+
+def versionParts = currentVersion.split('\\.')
+def nextVersion = "${versionParts[0]}.${(versionParts[1] as int) + 1}"
+
+group = 'com.inteandor'
+version = currentVersion
+
+repositories {
+    mavenCentral()
+}
+
+application {
+    mainClass = 'com.inteandor.Application'
+}
+
+dependencies {
+    //util libraries
+    implementation files('libs/it72h-config-lib-1.3.jar') //configuration library
+
+    //javalin and dependencies
+    implementation("org.slf4j:slf4j-simple:2.0.13") //javalin logger dependency
+    implementation("io.javalin:javalin:6.7.0") //rest api endpoints library
+    implementation("com.fasterxml.jackson.core:jackson-databind:2.17.2") //JSON serialisation library
+    implementation 'com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.17.2' //more data types plugin for jackson
+
+    //Database ORM libraries
+    implementation 'jakarta.persistence:jakarta.persistence-api:3.2.0' //hibernate dependency
+    //Hibernate ORM
+    implementation 'org.hibernate.orm:hibernate-core:6.6.0.Final'
+    implementation 'org.hibernate.orm:hibernate-hikaricp:6.6.0.Final'
+    implementation 'org.hibernate.orm:hibernate-community-dialects:6.6.0.Final'
+    implementation 'org.jboss.logging:jboss-logging:3.6.0.Final' //Logging Hibernate dependency
+    implementation("org.postgresql:postgresql:42.7.13") //PostgreSQL JDBC driver
+    runtimeOnly 'org.xerial:sqlite-jdbc:3.46.0.0' //SQLite JDBC driver
+
+    //TelegramBot API
+    implementation 'com.github.pengrad:java-telegram-bot-api:9.2.1'
+}
+
+shadowJar {
+    archiveClassifier = ''
+
+    relocate 'org.slf4j', 'com.inteandor.shaded.slf4j'
+    relocate 'org.jboss.logging', 'com.inteandor.shaded.jboss.logging'
+    relocate 'com.fasterxml.jackson', 'com.inteandor.shaded.jackson'
+    relocate 'io.javalin', 'com.inteandor.shaded.javalin'
+    relocate 'org.hibernate', 'com.inteandor.shaded.hibernate'
+    relocate 'org.postgresql', 'com.inteandor.shaded.postgresql'
+    relocate 'org.sqlite', 'com.inteandor.shaded.sqlite'
+
+    exclude 'META-INF/*.SF'
+    exclude 'META-INF/*.DSA'
+    exclude 'META-INF/*.RSA'
+    exclude 'META-INF/MANIFEST.MF'
+
+    exclude 'module-info.class'
+    exclude 'META-INF/versions/**'
+
+    mergeServiceFiles()
+
+    doLast {
+        versionFile.text = nextVersion
+        println "Success!"
+    }
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release.set(21)
+}
+
+tasks.named('build') {
+    finalizedBy tasks.named('shadowJar')
+}
